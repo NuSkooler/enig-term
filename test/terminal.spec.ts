@@ -248,6 +248,41 @@ test('an endpoint with a user name in it is named by its real host and cannot be
     await expect(page.locator('enig-term').locator('[data-connecthost]')).toHaveText('xn--bnk-qla.example');
 });
 
+test('the full screen fallback covers the viewport where there is no element fullscreen (iPhone Safari)', async ({ page }) => {
+    // iPhone Safari has no element Fullscreen API. Before 0.3.2 the host's own `contain`
+    // trapped the fixed fallback overlay inside the page, where it collapsed.
+    await page.addInitScript(() => {
+        for (const k of ['requestFullscreen', 'webkitRequestFullscreen']) {
+            delete (Element.prototype as any)[k];
+            delete (HTMLElement.prototype as any)[k];
+        }
+    });
+    await open(page);
+    // Sit the terminal inside the page, as an embedding page does, so a trapped overlay shows.
+    await page.evaluate(() => {
+        (document.querySelector('enig-term') as HTMLElement).style.cssText += ';margin: 120px 0 0 40px; width: 600px; height: 420px;';
+    });
+    const host = page.locator('enig-term');
+    const btn = host.locator('[data-act="fullscreen"]');
+    const box = () => page.evaluate(() => {
+        const r = document.querySelector('enig-term')!.shadowRoot!.querySelector('.root')!.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    const before = await box();
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    const on = await box();
+    expect(on.x).toBe(0);
+    expect(on.y).toBe(0);
+    expect(on.w).toBe(on.vw);
+    expect(on.h).toBeGreaterThanOrEqual(on.vh);
+    await expect(host).toHaveAttribute('pseudo-fullscreen', '');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await expect(host).not.toHaveAttribute('pseudo-fullscreen');
+    expect(await box()).toEqual(before);
+});
+
 test('full screen toggles (element fullscreen, or the viewport-covering fallback)', async ({ page }) => {
     await open(page);
     const btn = page.locator('enig-term').locator('[data-act="fullscreen"]');

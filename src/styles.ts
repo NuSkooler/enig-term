@@ -4,6 +4,9 @@ export const STYLES = `
   --et-bg: #0b0b0e; --et-panel: #16161c; --et-edge: #2a2a33; --et-ink: #d6d6de; --et-dim: #8a8a96; --et-accent: #5fd3a6;
   --et-warn: #e8b04a; --et-error: #ef6461; }
 :host([hidden]) { display: none; }
+/* contain: content makes the host the containing block for fixed descendants, which would
+   trap the pseudo-fullscreen overlay inside the page; lift it while that overlay is up. */
+:host([pseudo-fullscreen]) { contain: none; }
 * { box-sizing: border-box; }
 .root { all: initial; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--et-bg); color: var(--et-ink);
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
