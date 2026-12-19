@@ -663,11 +663,18 @@ export class Chrome {
         return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
     }
 
+    /** The viewport-covering fallback. The host attribute lifts the host's `contain`, which
+     *  would otherwise make the host, not the viewport, the overlay's containing block. */
+    private setPseudoFullscreen(on: boolean): void {
+        this.root.classList.toggle('pseudo-fs', on);
+        this.host.toggleAttribute('pseudo-fullscreen', on);
+    }
+
     async toggleFullscreen(): Promise<void> {
         const t = this.terminal!;
         const btn = this.q('[data-act="fullscreen"]');
         if (this.root.classList.contains('pseudo-fs')) {
-            this.root.classList.remove('pseudo-fs');
+            this.setPseudoFullscreen(false);
             btn.setAttribute('aria-pressed', 'false');
             t.setFullscreen(false);
             return;
@@ -685,7 +692,7 @@ export class Chrome {
             else throw new Error('no fullscreen API');
         } catch {
             // iPhone Safari has no element fullscreen: cover the viewport instead.
-            this.root.classList.add('pseudo-fs');
+            this.setPseudoFullscreen(true);
             btn.setAttribute('aria-pressed', 'true');
             t.setFullscreen(true);
         }
@@ -775,5 +782,6 @@ export class Chrome {
         for (const d of this.disposers) d();
         clearTimeout(this.toastTimer);
         clearTimeout(this.xferTimer);
+        this.host.removeAttribute('pseudo-fullscreen');
     }
 }
