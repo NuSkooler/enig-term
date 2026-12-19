@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 - 2026-12-19
+
+- **Full screen** covers the screen again where the browser has no element
+  Fullscreen API (iPhone Safari). The fallback overlay is `position: fixed`,
+  but the host's own `contain: content` made the host its containing block,
+  so the overlay collapsed inside the page. While the fallback is up, the
+  host now carries a `pseudo-fullscreen` attribute that lifts the
+  containment. Pages that worked around it with `enig-term { contain: none }`
+  can drop that rule. (#8)
+
 ## 0.3.1 - 2026-10-28
 
 - `handle.setOption(key, value, { save: true })` also saves the value as
