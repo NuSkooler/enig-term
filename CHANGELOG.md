@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 - 2026-12-31
 
 - **Full screen** keeps Esc for the board, where it goes back or closes a
   dialog, instead of leaving full screen. Hold Esc, or use the toolbar
