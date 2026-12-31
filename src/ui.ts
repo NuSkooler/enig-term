@@ -158,6 +158,7 @@ export class Chrome {
     private xferTimer = 0;
     private coarse = window.matchMedia?.('(pointer: coarse)');
     private disposers: (() => void)[] = [];
+    private escLocked = false;
     terminal: Terminal | null = null;
     /** Endpoint the host input should start with. */
     onConnectRequest: ((endpoint: string) => void) | null = null;
@@ -254,12 +255,14 @@ export class Chrome {
             if (!on && this.root.classList.contains('pseudo-fs')) return;
             this.q('[data-act="fullscreen"]').setAttribute('aria-pressed', String(on));
             t.setFullscreen(on);
+            this.lockEscape(on);
         };
         document.addEventListener('fullscreenchange', fsChange);
         document.addEventListener('webkitfullscreenchange', fsChange);
         this.disposers.push(() => {
             document.removeEventListener('fullscreenchange', fsChange);
             document.removeEventListener('webkitfullscreenchange', fsChange);
+            this.lockEscape(false);
         });
 
         this.bindSettings();
@@ -670,6 +673,33 @@ export class Chrome {
         this.host.toggleAttribute('pseudo-fullscreen', on);
     }
 
+    /**
+     * Boards use Esc, but browsers take it to leave full screen. Chromium hands it
+     * over with the Keyboard Lock API (holding Esc still leaves); Firefox and Safari
+     * do it with requestFullscreen's keyboardLock option (enterFullscreen). Chromium
+     * refuses the lock inside an iframe: Esc leaves full screen there, as before.
+     */
+    private lockEscape(on: boolean): void {
+        if (on === this.escLocked) return;
+        const kb = (navigator as Navigator & { keyboard?: { lock?(keys: string[]): Promise<void>; unlock?(): void } }).keyboard;
+        if (!kb?.lock) return;
+        this.escLocked = on;
+        if (on) kb.lock(['Escape']).catch(() => {});
+        else kb.unlock?.();
+    }
+
+    /** Element full screen, with Esc kept for the board where the browser has the option. */
+    private async enterFullscreen(h: HTMLElement): Promise<void> {
+        const opts: FullscreenOptions = { navigationUI: 'hide' };
+        try {
+            await h.requestFullscreen({ ...opts, keyboardLock: 'browser' } as FullscreenOptions);
+        } catch (e) {
+            // The browser knows the option but cannot lock the keyboard: go without.
+            if ((e as DOMException)?.name !== 'NotSupportedError') throw e;
+            await h.requestFullscreen(opts);
+        }
+    }
+
     async toggleFullscreen(): Promise<void> {
         const t = this.terminal!;
         const btn = this.q('[data-act="fullscreen"]');
@@ -687,7 +717,7 @@ export class Chrome {
         }
         const h = this.host as HTMLElement & { webkitRequestFullscreen?: () => void };
         try {
-            if (h.requestFullscreen) await h.requestFullscreen({ navigationUI: 'hide' });
+            if (typeof h.requestFullscreen === 'function') await this.enterFullscreen(h);
             else if (h.webkitRequestFullscreen) h.webkitRequestFullscreen();
             else throw new Error('no fullscreen API');
         } catch {

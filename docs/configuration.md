@@ -119,4 +119,7 @@ Every access is guarded, and the terminal works without storage.
 The toolbar has the host input, Connect/Disconnect/Reconnect, Copy, Paste,
 Sound (mute) with a volume slider, Files ([File transfers](transfers.md)),
 and Full screen. An iPhone has no element fullscreen, so it gets a
-viewport-covering mode instead.
+viewport-covering mode instead. In full screen, Esc goes to the board; hold it
+to leave. That needs desktop Chrome, Edge, Firefox 151+ or Safari 26.4+, and
+Chrome and Edge only allow it when the terminal is not inside an iframe.
+Elsewhere Esc leaves full screen.

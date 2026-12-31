@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Full screen** keeps Esc for the board, where it goes back or closes a
+  dialog, instead of leaving full screen. Hold Esc, or use the toolbar
+  button, to leave. Works in desktop Chrome and Edge (Keyboard Lock API),
+  and in Firefox 151+ and Safari 26.4+ (`requestFullscreen`'s
+  `keyboardLock` option). Elsewhere, and in Chrome and Edge when the
+  terminal is inside an iframe, Esc leaves full screen as before.
+
 ## 0.3.2 - 2026-12-19
 
 - **Full screen** covers the screen again where the browser has no element
