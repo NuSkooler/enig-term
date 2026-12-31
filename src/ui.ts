@@ -766,11 +766,17 @@ export class Chrome {
         vv?.addEventListener('resize', place);
         vv?.addEventListener('scroll', place);
         window.addEventListener('resize', place);
+        // The bar is held to the terminal too, which moves with the page and changes size.
+        document.addEventListener('scroll', place, { capture: true, passive: true });
+        const ro = new ResizeObserver(place);
+        ro.observe(this.root);
         this.coarse?.addEventListener?.('change', () => this.updateKeyBar());
         this.disposers.push(() => {
             vv?.removeEventListener('resize', place);
             vv?.removeEventListener('scroll', place);
             window.removeEventListener('resize', place);
+            document.removeEventListener('scroll', place, { capture: true });
+            ro.disconnect();
         });
         this.updateKeyBar();
     }
@@ -791,6 +797,8 @@ export class Chrome {
      * Keep the key bar on the bottom edge of the *visual* viewport, so it sits
      * just above the soft keyboard. iOS does not shrink the layout viewport
      * when the keyboard opens, so `bottom: 0` alone would hide it behind.
+     * Where the terminal ends higher up (embedded in a page), it sits on the
+     * terminal's bottom edge instead.
      */
     placeKeyBar(): void {
         const bar = this.q('[data-keybar]');
@@ -800,12 +808,21 @@ export class Chrome {
         }
         const vv = window.visualViewport;
         const h = bar.offsetHeight;
-        const top = vv ? vv.offsetTop + vv.height - h : window.innerHeight - h;
-        bar.style.top = `${Math.max(0, Math.round(top))}px`;
-        bar.style.left = vv ? `${Math.round(vv.offsetLeft)}px` : '0';
-        bar.style.width = vv ? `${Math.round(vv.width)}px` : '100%';
         // Room below the screen so the bar never covers its last rows.
         this.root.style.paddingBottom = `${h}px`;
+        const box = this.root.getBoundingClientRect();
+        const vTop = vv?.offsetTop ?? 0;
+        const vLeft = vv?.offsetLeft ?? 0;
+        const left = Math.max(box.left, vLeft);
+        const right = Math.min(box.right, vLeft + (vv?.width ?? window.innerWidth));
+        const top = Math.max(box.top, Math.min(box.bottom, vTop + (vv?.height ?? window.innerHeight)) - h);
+        // The host's `contain` (or a transform on the page) makes `fixed` relative to
+        // that element, not the viewport: measure where 0,0 is and count from there.
+        bar.style.top = bar.style.left = '0px';
+        const zero = bar.getBoundingClientRect();
+        bar.style.top = `${Math.round(top - zero.top)}px`;
+        bar.style.left = `${Math.round(left - zero.left)}px`;
+        bar.style.width = `${Math.round(Math.max(0, right - left))}px`;
     }
 
     destroy(): void {

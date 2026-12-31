@@ -8,6 +8,12 @@
   and in Firefox 151+ and Safari 26.4+ (`requestFullscreen`'s
   `keyboardLock` option). Elsewhere, and in Chrome and Edge when the
   terminal is inside an iframe, Esc leaves full screen as before.
+- **Key bar**: on a page where the terminal does not start at the top of the
+  window, the phone key bar was pushed down by that distance, partly or
+  wholly out of sight. It now sits at the bottom of the part of the terminal
+  that is in view, and the room kept for it no longer makes a terminal of
+  fixed height overflow. Pages that worked around it with
+  `enig-term { contain: none }` can drop that rule.
 
 ## 0.3.2 - 2026-12-19
 

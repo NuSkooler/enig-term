@@ -49,6 +49,36 @@ test('the key bar follows a shrinking visual viewport (soft keyboard)', async ({
     expect(Math.abs(r.bottom - r.want)).toBeLessThanOrEqual(1);
 });
 
+test('the key bar stays in view on a terminal placed inside a page', async ({ page }) => {
+    // The host's `contain` makes the fixed bar relative to the host. Up to 0.3.2 the
+    // bar was placed as if from the viewport, so it moved down by the host's offset.
+    await open(page);
+    await page.evaluate(() => {
+        document.body.style.cssText = 'display: block; height: auto; margin: 0;';
+        const el = document.querySelector('enig-term') as HTMLElement;
+        el.style.cssText += ';margin: 300px 0 0; height: 700px;';
+        el.insertAdjacentHTML('afterend', '<div style="height: 1500px"></div>');
+    });
+    const g = () => page.evaluate(async () => {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const el = document.querySelector('enig-term')!;
+        const b = el.shadowRoot!.querySelector('[data-keybar]')!.getBoundingClientRect();
+        const h = el.getBoundingClientRect();
+        const vv = window.visualViewport!;
+        return { bottom: Math.round(b.bottom), host: Math.round(h.bottom), view: Math.round(vv.offsetTop + vv.height), left: Math.round(b.left - h.left), dw: Math.round(b.width - h.width) };
+    });
+    // The terminal runs past the bottom of the window: the bar sits on the window's edge.
+    let r = await g();
+    expect(r.host).toBeGreaterThan(r.view);
+    expect(Math.abs(r.bottom - r.view)).toBeLessThanOrEqual(1);
+    expect([r.left, r.dw]).toEqual([0, 0]);
+    // Scrolled so that it ends higher up: the bar stays on the terminal, not over the page.
+    await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+    r = await g();
+    expect(r.host).toBeLessThan(r.view);
+    expect(Math.abs(r.bottom - r.host)).toBeLessThanOrEqual(1);
+});
+
 test('tap focuses the input; key bar keys, sticky Ctrl and the Fn row', async ({ page }) => {
     await open(page);
     await captureSent(page);
