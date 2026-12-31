@@ -8,7 +8,7 @@ export const STYLES = `
    trap the pseudo-fullscreen overlay inside the page; lift it while that overlay is up. */
 :host([pseudo-fullscreen]) { contain: none; }
 * { box-sizing: border-box; }
-.root { all: initial; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--et-bg); color: var(--et-ink);
+.root { all: initial; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--et-bg); color: var(--et-ink);
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .root.pseudo-fs { position: fixed; inset: 0; z-index: 2147483000; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; background: var(--et-panel); border-bottom: 1px solid var(--et-edge); }

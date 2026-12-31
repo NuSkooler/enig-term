@@ -283,6 +283,43 @@ test('the full screen fallback covers the viewport where there is no element ful
     expect(await box()).toEqual(before);
 });
 
+test('full screen keeps Esc for the board', async ({ page }) => {
+    // A synthetic Esc never reaches the browser's own full screen handling, so check what we ask for.
+    await page.addInitScript(() => {
+        const log: string[] = ((window as any).fsLog = []);
+        let el: Element | null = null;
+        const change = () => document.dispatchEvent(new Event('fullscreenchange'));
+        Object.defineProperty(Document.prototype, 'fullscreenElement', { configurable: true, get: () => el });
+        Element.prototype.requestFullscreen = async function (o?: any) {
+            log.push(`request ${o?.keyboardLock ?? 'plain'}`);
+            if (o?.keyboardLock && (window as any).noKeyboardLock) throw new DOMException('no', 'NotSupportedError');
+            el = this;
+            change();
+        };
+        Document.prototype.exitFullscreen = async () => { el = null; change(); };
+        Object.defineProperty(navigator, 'keyboard', { configurable: true, value: {
+            // Rejects, as Chromium does inside an iframe: full screen must carry on.
+            lock: async (keys: string[]) => { log.push(`lock ${keys}`); throw new DOMException('iframe', 'InvalidStateError'); },
+            unlock: () => log.push('unlock'),
+        } });
+    });
+    await open(page);
+    const btn = page.locator('enig-term').locator('[data-act="fullscreen"]');
+    const log = () => page.evaluate(() => (window as any).fsLog.splice(0));
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(await log()).toEqual(['request browser', 'lock Escape']);
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    expect(await log()).toEqual(['unlock']);
+    // A browser that knows the option but cannot do it still gets real full screen, not the fallback.
+    await page.evaluate(() => { (window as any).noKeyboardLock = true; });
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(await log()).toEqual(['request browser', 'request plain', 'lock Escape']);
+    await expect(page.locator('enig-term')).not.toHaveAttribute('pseudo-fullscreen');
+});
+
 test('full screen toggles (element fullscreen, or the viewport-covering fallback)', async ({ page }) => {
     await open(page);
     const btn = page.locator('enig-term').locator('[data-act="fullscreen"]');
